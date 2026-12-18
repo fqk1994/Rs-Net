@@ -1,0 +1,138 @@
+# Same RSNet/training settings; p=upgoing, s=downgoing in internal loss keys.
+# New experiment identity prevents auto-resuming the previous P/S run.
+name: train_updown_rsnet_fk_rebalanced_20261026
+model_type: RSNetUpDownModel
+num_gpu: 1
+manual_seed: 42
+test_only: false
+precision: 32-true
+accelerator: auto
+cpu_threads: 8
+val_check_interval: 1.0
+log_every_n_steps: 10
+lightning:
+  enable_progress_bar: false
+  max_epochs: -1
+  max_steps: 200000
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 2
+  deterministic: false
+  profiler: 'null'
+checkpoint:
+  save_top_k: -1
+  save_last: true
+  every_n_train_steps: 1000
+training_progress:
+  print_every_n_steps: 10
+  plot_every_n_steps: 1000
+datasets:
+  s_polarity: 1
+  weak_filter:
+    enabled: true
+    rms_threshold: 0.001
+    filter_validation: true
+  train:
+    rgb_dir: ./data/updown/train/  # target_up/ + target_down/
+    img_options:
+      patch_size: 128
+      augment: false
+    batch_size: 6
+    num_workers: 1
+    pin_memory: true
+    shuffle: true
+    drop_last: false
+  val_datasets:
+  - name: val_updown
+    rgb_dir: ./data/updown/val/  # target_up/ + target_down/
+    batch_size: 8
+    num_workers: 1
+network_g:
+  type: RSNetPS
+  channels:
+  - 64
+  - 128
+  - 256
+  - 512
+  layers:
+  - 2
+  - 2
+  - 4
+  - 2
+  num_subnet: 4
+  loss_col: 4
+  num_classes: 1000
+  drop_path: 0
+  save_memory: true
+  inter_supv: true
+  head_init_scale: null
+  kernel_size: 3
+  in_channels: 1
+  out_channels: 1
+  output_mode: denoise_direct
+  prompt_mode: data_aware
+  adapt_first_conv_to_1ch: false
+  pretrained_models:
+    cls_model: null
+    base_network: null
+  enforce_conservation: false
+path:
+  pretrain_network_g: null
+  param_key_g: params
+  strict_load_g: true
+  resume_state: null
+  auto_resume: true
+  experiments_root: ./experiments/updown
+  visualization: null
+  log: null
+train:
+  deep_supervision:
+    stage_weights: [0.25, 0.5, 0.75, 1.0]
+  ema:
+    enabled: true
+    decay: 0.9996
+    use_for_val: true
+    use_for_test: true
+    use_for_plot: true
+  optim_g:
+    type: AdamW
+    baseball_lr: 0.0002
+    other_lr: 0.0002
+    weight_decay: 0.0001
+  scheduler:
+    type: CosineAnnealingHoldLR
+    decay_steps: 100000
+    min_lr: 1.0e-05
+  pixel_opt:
+    kind: l1_mse
+    alpha: 0.5
+    power: 0.5
+    eps: 1.0e-08
+  fk_opt:
+    type: FKLoss
+    loss_weight: 1.0  # external fk_p/fk_s weights carry the calibrated scale
+    criterion: l1
+    log_scale: false
+    phase: false
+    use_taper: true
+  loss_weights:
+    # Keep the up/down pixel balance; reduce both pixel weights by 10%.
+    # Increase both FK weights by 10%; frozen step-200000 gradient estimate.
+    # ./experiments/updown/rsnet_loss_adjustment_20261026.json
+    pix_p: 1.395  # upgoing
+    pix_s: 1.296  # downgoing
+    # Keep reconstruction coefficients and all supervision positions unchanged.
+    cons_l1: 0.278
+    cons_mse: 0.479
+    perc_p: 0.0
+    perc_s: 0.0
+    perc_cons: 0.0
+    # Initial FK calibration: analysis_results/updown_fk_report.md.
+    # Current values are 1.1 times the initially calibrated FK weights.
+    fk_p: 25.52  # upgoing, final column
+    fk_s: 31.24  # downgoing, final column
+val:
+  save_img: false
+  metrics: {}
+logger:
+  wandb:
+    enable: false

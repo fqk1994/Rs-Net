@@ -1,0 +1,145 @@
+# P-flattened truth labels; sampling_x=1. New run, no automatic old-checkpoint resume.
+name: train_ps_rsnet_256_pflatten_20261109
+model_type: RSNetPSModel
+num_gpu: 1
+manual_seed: 42
+test_only: false
+precision: 32-true
+accelerator: auto
+cpu_threads: 8
+val_check_interval: 1.0
+log_every_n_steps: 10
+lightning:
+  enable_progress_bar: false
+  max_epochs: -1
+  max_steps: 200000
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 6
+  deterministic: false
+  profiler: 'null'
+checkpoint:
+  save_top_k: -1
+  save_last: true
+  every_n_train_steps: 1000
+training_progress:
+  print_every_n_steps: 10
+  plot_every_n_steps: 1000
+datasets:
+  s_polarity: 1
+  weak_filter:
+    enabled: true
+    rms_threshold: 0.001
+    filter_validation: true
+  train:
+    rgb_dir: ./data/ps_pflatten/train
+    img_options:
+      patch_size: 256
+      augment: false
+    batch_size: 2
+    num_workers: 1
+    pin_memory: true
+    shuffle: false
+    drop_last: false
+    persistent_workers: true
+    sampling_weights_csv: ./data/ps_pflatten/training_sampler_weights.csv
+  val_datasets:
+  - name: val_ps_pflatten256
+    rgb_dir: ./data/ps_pflatten/val
+    batch_size: 2
+    num_workers: 1
+    persistent_workers: true
+  test_datasets:
+  - name: test_ps_pflatten256
+    rgb_dir: ./data/ps_pflatten/test
+    batch_size: 2
+    num_workers: 1
+    persistent_workers: true
+network_g:
+  type: RSNetPS
+  channels:
+  - 64
+  - 128
+  - 256
+  - 512
+  layers:
+  - 2
+  - 2
+  - 4
+  - 2
+  num_subnet: 4
+  loss_col: 4
+  num_classes: 1000
+  drop_path: 0
+  save_memory: true
+  inter_supv: true
+  head_init_scale: null
+  kernel_size: 3
+  in_channels: 1
+  out_channels: 1
+  output_mode: denoise_direct
+  prompt_mode: data_aware
+  adapt_first_conv_to_1ch: false
+  pretrained_models:
+    cls_model: null
+    base_network: null
+  enforce_conservation: false
+path:
+  pretrain_network_g: null
+  param_key_g: params
+  strict_load_g: true
+  resume_state: null
+  auto_resume: false
+  experiments_root: ./experiments/ps_pflatten
+  visualization: null
+  log: null
+train:
+  deep_supervision:
+    stage_weights:
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1.0
+  ema:
+    enabled: true
+    decay: 0.9996
+    use_for_val: true
+    use_for_test: true
+    use_for_plot: true
+  optim_g:
+    type: AdamW
+    baseball_lr: 0.0002
+    other_lr: 0.0002
+    weight_decay: 0.0001
+  scheduler:
+    type: CosineAnnealingHoldLR
+    decay_steps: 100000
+    min_lr: 1.0e-05
+  pixel_opt:
+    kind: l1_mse
+    alpha: 0.5
+    power: 0.5
+    eps: 1.0e-08
+  perceptual_opt:
+    net: vgg
+    in_channels: 1
+    normalize_per_sample: false
+    sigma: 3.0
+    mask_source: target
+  fk_opt:
+    use_taper: true
+  loss_weights:
+    pix_p: 0.4
+    pix_s: 1.5
+    cons_l1: 0.52561
+    cons_mse: 0.37815
+    perc_p: 2.85565
+    perc_s: 2.89036
+    perc_cons: 0.0
+    fk_p: 15.3613
+    fk_s: 21.242
+val:
+  save_img: false
+  metrics: {}
+logger:
+  wandb:
+    enable: false
