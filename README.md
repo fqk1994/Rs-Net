@@ -2,7 +2,7 @@
 
 Official PyTorch implementation of **Rs-Net**, a data-aware reversible decoupling network for paired vertical seismic profiling (VSP) and DAS-VSP wavefield separation, including **upgoing/downgoing**, **P/S**, and **signal/tube-wave** separation.
 
-> **Status:** Manuscript currently under review. Pretrained checkpoints and full benchmark datasets will be released upon publication.
+> **Status:** Manuscript currently under review. 
 
 ---
 
